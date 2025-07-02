@@ -1,0 +1,187 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model authenticators {
+  token String @id
+  expires_at DateTime
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+}
+
+model customers {
+  id String @id
+  name String
+  email String @unique
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts?
+}
+
+model accounts {
+  id String @id
+  name String
+  role String @default("CUSTOMER")
+  custom Json? @default("{}")
+  customer_id String @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  customer customers @relation(fields: [customer_id], references: [id])
+  sessions sessions[]
+  tenants tenants[]
+  clients clients[]
+  users users[]
+  organizations organizations[]
+  memberships memberships[]
+  roles roles[]
+}
+
+model teams {
+  id String @id
+  name String
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  tenants tenants[]
+  sessions sessions[]
+  clients clients[]
+  users users[]
+  organizations organizations[]
+  memberships memberships[]
+  roles roles[]
+}
+
+model tenants {
+  account_id String
+  team_id String
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams @relation(fields: [team_id], references: [id])
+  @@id([account_id, team_id])
+}
+
+model sessions {
+  id String @id
+  account_id String
+  team_id String?
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams? @relation(fields: [team_id], references: [id])
+}
+
+model roles {
+  id String @id
+  name String
+  description String?
+  custom Json? @default("{}")
+  account_id String
+  team_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams? @relation(fields: [team_id], references: [id])
+  memberships memberships[]
+}
+
+model users {
+  id String @id
+  email String @unique
+  name String
+  account_id String
+  team_id String?
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams? @relation(fields: [team_id], references: [id])
+  memberships memberships[]
+}
+
+model organizations {
+  id String @id
+  name String
+  account_id String
+  team_id String?
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams? @relation(fields: [team_id], references: [id])
+  memberships memberships[]
+}
+
+model memberships {
+  id String @id
+  name String?
+  role_id String
+  user_id String
+  organization_id String
+  account_id String
+  team_id String?
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  role roles @relation(fields: [role_id], references: [id])
+  user users @relation(fields: [user_id], references: [id])
+  organization organizations @relation(fields: [organization_id], references: [id])
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams? @relation(fields: [team_id], references: [id])
+}
+
+model clients {
+  id String @id
+  name String
+  secret_hash String
+  grants String
+  scopes String
+  custom Json? @default("{}")
+  account_id String
+  team_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  account accounts @relation(fields: [account_id], references: [id])
+  team teams? @relation(fields: [team_id], references: [id])
+  callbacks callbacks[]
+  tokens tokens[]
+  authorizers authorizers[]
+}
+
+model callbacks {
+  url String
+  client_id String
+  custom Json? @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  client clients @relation(fields: [client_id], references: [id])
+  @@id([url, client_id])
+}
+
+model authorizers {
+  code String @id
+  client_id String
+  expires_at DateTime
+  challenge String?
+  challenge_method String? // s256 | plain
+  client clients @relation(fields: [client_id], references: [id])
+}
+
+model tokens {
+  client_id String
+  scopes String
+  access_token String @id
+  refresh_token String
+  type String? @default("Bearer") // Bearer
+  access_token_expires_at DateTime
+  refresh_token_expires_at DateTime
+  client clients @relation(fields: [client_id], references: [id])
+}
